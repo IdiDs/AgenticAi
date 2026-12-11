@@ -2,33 +2,45 @@ from dotenv import load_dotenv #load these variables
 import os # import environment variables
 from langchain_core.prompts import PromptTemplate
 from langchain_ollama import ChatOllama
+from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain.messages import HumanMessage, AIMessage, SystemMessage
+from tavily import TavilyClient
+from langchain_tavily import TavilySearch
+
+
+load_dotenv()
+""" 
+tavily= TavilyClient()
+@tool
+def search(query: str)-> str:
+    
+    Tool that searches over internet
+    Args:
+         query: The query to search for
+    Returns:
+         The search result
+    
+    print (f"Searching for{query}")
+    return tavily.search(query=query)
+
+llm = ChatOllama(model="qwen3:1.7b")
+tools=[search]
+agent = create_agent(model=llm, tools=tools)
+
+We need to implement the function on our own using tavilly sdk
+"""
+
+llm = ChatOllama(model="qwen3:1.7b")
+tools=[TavilySearch()]
+agent = create_agent(model=llm, tools=tools)
 
 
 def main():
-    load_dotenv()
-
-    print("Hello from langchain-course!")
-    print("Tracing:", os.getenv("LANGSMITH_TRACING"))
-    print("LangSmith key loaded:", bool(os.getenv("LANGSMITH_API_KEY")))
+    print("Hello from agent course")
+    result= agent.invoke({"messages":HumanMessage(content="search for 3 job postings for ai engineer using langchain in the bay area on linkedin and list their details?")})
     
-    information="""
-    Born into the wealthy Musk family in Pretoria, South Africa, Musk emigrated to Canada in 1989; he has Canadian citizenship as his mother Maye was born there. He received bachelor's degrees in 1997 from the University of Pennsylvania before moving to California, United States, to pursue business ventures. In 1995, he co-founded Zip2, a web software company. Following its sale in 1999, he co-founded X.com, an e-commerce payment system that merged with Confinity in March 2000 to form PayPal. Musk also became an American citizen in 2002."
-    """
-    summary_template= """
-    given the information {information} about a person I want you to create:
-    1. Short summary.
-    2. two interesting facts about them.
-    """
-
-    summary_prompt_template= PromptTemplate(
-        input_variables=["information"], template=summary_template
-
-    )
-
-    llm = ChatOllama(temperature=0, model="gemma3:270m")
-    chain= summary_prompt_template | llm 
-    response= chain.invoke(input={"information": information})
-    print(response.content)
+    print(result)
 
 
 
